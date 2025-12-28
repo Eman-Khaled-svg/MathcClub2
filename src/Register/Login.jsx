@@ -51,7 +51,7 @@ function Login() {
                 <div className="text-center mb-4">
                   <div className="bg-primary bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
                        style={{ width: '80px', height: '80px' }}>
-                    <i className="bi bi-person-circle text-primary" style={{ fontSize: '3rem' }}></i>
+                    <img src="../assets/download.jfif" alt="" />
                   </div>
                   <h2 className="fw-bold text-dark mb-2">تسجيل الدخول</h2>
                   <p className="text-muted">مرحباً بك مرة أخرى!</p>
@@ -132,7 +132,7 @@ function Login() {
 
                   <div className="text-center">
                     <span className="text-muted">ليس لديك حساب؟ </span>
-                    <Link to="/register" className="text-primary text-decoration-none fw-bold">
+                    <Link to="/Register" className="text-primary text-decoration-none fw-bold">
                       سجل الآن
                     </Link>
                   </div>
