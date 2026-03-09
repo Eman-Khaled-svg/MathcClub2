@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import colleges from '../data/Collages';
+import colleges from '../data/collages';
 import {useAuth} from '../Context/AuthContext'
 function Home() {
 const {user}=useAuth();

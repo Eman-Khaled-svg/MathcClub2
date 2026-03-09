@@ -1,4 +1,4 @@
-const colleges = [
+const Colleges = [
   {
     id: 'engineering',
     name: 'هندسة عام',
@@ -34,4 +34,4 @@ const colleges = [
   }
 ];
 
-export default colleges;
+export default Colleges;
