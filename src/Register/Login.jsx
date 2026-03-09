@@ -1,7 +1,8 @@
 // Login.jsx
+import {supabase} from '../services/supabaseClient'
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import axios from 'axios';
+
 
 function Login() {
   const [formData, setFormData] = useState({
@@ -20,25 +21,35 @@ function Login() {
     setError(''); // مسح الخطأ عند الكتابة
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setError('');
+ const handleSubmit = async (e) => {
+  e.preventDefault()
+  setLoading(true)
+  setError('')
 
-    try {
-      const response = await axios.post('/api/auth/login', formData);
-      
-      // حفظ التوكن في localStorage
-      localStorage.setItem('token', response.data.token);
-      localStorage.setItem('user', JSON.stringify(response.data.user));
-      
-      // الانتقال للصفحة الرئيسية
-      navigate('/');
-    } catch (err) {
-      setError(err.response?.data?.message || 'حدث خطأ في تسجيل الدخول');
-      setLoading(false);
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: formData.email,
+      password: formData.password
+    })
+
+    if (error) {
+      // هنا الرسايل بتيجي عربي أو انجليزي حسب اللغة
+      setError(error.message === 'Invalid login credentials' 
+        ? 'الإيميل أو الباسوورد غلط' 
+        : error.message)
+      setLoading(false)
+      return
     }
-  };
+
+    // لو نجح → هيحفظ التوكن تلقائيًا في المتصفح
+    navigate('/profile')
+    // ممكن تضيفي alert('تم تسجيل الدخول بنجاح!') لو حابة
+
+  } catch (err) {
+    setError('حصل مشكلة غريبة، جربي تاني' , err)
+    setLoading(false)
+  }
+}
 
   return (
     <div className="min-vh-100 d-flex align-items-center justify-content-center bg-light py-5">
@@ -142,7 +153,7 @@ function Login() {
 
             {/* Back to Home */}
             <div className="text-center mt-4">
-              <Link to="/" className="text-muted text-decoration-none">
+              <Link to="/home" className="text-muted text-decoration-none">
                 <i className="bi bi-arrow-right me-2"></i>
                 العودة للرئيسية
               </Link>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import { supabase } from '../services/supabaseClient';
 
 function Register() {
   const [formData, setFormData] = useState({
@@ -21,36 +21,33 @@ function Register() {
     setError('');
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setError('');
+const handleSubmit = async (e) => {
+  e.preventDefault()
+  setLoading(true)
+  
+  if (formData.password !== formData.confirmPassword) {
+    setError('كلمات المرور مش متطابقة')
+    setLoading(false)
+    return
+  }
 
-    // التحقق من تطابق كلمات المرور
-    if (formData.password !== formData.confirmPassword) {
-      setError('كلمات المرور غير متطابقة');
-      setLoading(false);
-      return;
+  const { data, error } = await supabase.auth.signUp({
+    email: formData.email,
+    password: formData.password,
+    options: {
+      data:{ full_name: formData.name.trim()}
     }
+  })
 
-    try {
-      const response = await axios.post('/api/auth/register', {
-        name: formData.name,
-        email: formData.email,
-        password: formData.password
-      });
-      
-      // حفظ التوكن في localStorage
-      localStorage.setItem('token', response.data.token);
-      localStorage.setItem('user', JSON.stringify(response.data.user));
-      
-      // الانتقال للصفحة الرئيسية
-      navigate('/');
-    } catch (err) {
-      setError(err.response?.data?.message || 'حدث خطأ في التسجيل');
-      setLoading(false);
-    }
-  };
+  if (error) {
+    setError(error.message)
+    setLoading(false)
+    return
+  }
+
+  setLoading(false)
+  navigate('/login') // أو خليه يسجل دخول تلقائي لو عايزة
+}
 
   return (
     <div className="min-vh-100 d-flex align-items-center justify-content-center bg-light py-5">

@@ -6,6 +6,7 @@ import College from '../pages/college.jsx';
 import Video from '../pages/video.jsx';
 import Login from '../Register/Login.jsx';
 import Register from '../Register/Register.jsx';
+import Profile from '../pages/Profile.jsx';
 
 function AppRoutes() {
   return (
@@ -14,11 +15,12 @@ function AppRoutes() {
         <Navbar />
         <main className="flex-grow">
           <Routes>
-            <Route path="/home" element={<Home />} />
+            <Route path="/" element={<Home />} />
             <Route path="/college/:collegeId" element={<College />} />
-            <Route path="/video/:videoId" element={<Video />} />
+            <Route path="/video/:courseId" element={<Video />} />
             <Route path="/login" element={<Login />} />
             <Route path='/register' element={<Register/>}/>  
+            <Route path='/profile' element={<Profile/>}/>
 
           </Routes>
         </main>

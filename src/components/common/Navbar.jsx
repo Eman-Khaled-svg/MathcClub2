@@ -8,10 +8,11 @@ function Navbar() {
   };
 
   const navLinks = [
-    { path: '/home', label: 'الرئيسية' },
+    { path: '/', label: 'الرئيسية' },
     { path: '/college/engineering', label: 'هندسة عام' },
     { path: '/college/azhar-engineering', label: 'هندسة أزهر' },
     { path: '/college/technical-education', label: 'تربية فنية' },
+    {path:'/profile',label:'البروفايل'}
   ];
 
   return (
@@ -48,7 +49,7 @@ function Navbar() {
             {navLinks.map((link) => (
               <li className="nav-item" key={link.path}>
                 <Link
-                  className={`nav-link text-white fw-semibold px-3 py-2 rounded-3 ${
+                  className={`nav-link text-white fw-semibold px-4 py-4 rounded-3 ${
                     isActive(link.path)
                       ? 'bg-white bg-opacity-25 active'
                       : 'opacity-75 hover-bg-white hover-bg-opacity-10'
@@ -63,7 +64,7 @@ function Navbar() {
 
        <div className="d-flex gap-2" dir="rtl">
   <Link 
-    to="/Home"
+    to="/"
     className="btn btn-light text-primary fw-bold shadow-sm text-decoration-none"
     aria-label="ابدأ رحلة التعلم"
   >

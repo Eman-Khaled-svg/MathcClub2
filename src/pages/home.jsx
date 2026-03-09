@@ -1,12 +1,17 @@
 import { Link } from 'react-router-dom';
 import colleges from '../data/Collages';
-
+import {useAuth} from '../Context/AuthContext'
 function Home() {
-
+const {user}=useAuth();
   return (
     <div className="min-vh-100" dir="rtl">
-      {/* Bootstrap Icons CDN */}
-      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" />
+      <div className="text-center fa-3" style={{fontSize:'20px', margin:'20px 10px'}}>
+{user ? (
+      <p>مرحباً يا {user.user_metadata?.full_name || user.email}</p>
+    ) : (
+      <p>سجل دخولك</p>
+    )}
+      </div>
       
       {/* Hero Section */}
       <section className="position-relative overflow-hidden bg-gradient text-white py-5" style={{

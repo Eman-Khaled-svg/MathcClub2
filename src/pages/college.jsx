@@ -19,7 +19,7 @@ function College() {
           </div>
           <h2 className="display-4 fw-bold text-dark mb-4">الكلية غير موجودة</h2>
           <p className="text-dark mb-5 fs-5">عذراً، لم نتمكن من العثور على هذه الكلية</p>
-          <Link to="/" className="btn btn-primary btn-lg px-5 py-3 rounded-pill shadow">
+          <Link to="/home" className="btn btn-primary btn-lg px-5 py-3 rounded-pill shadow">
             <i className="bi bi-house-door me-2"></i>
             العودة للرئيسية
           </Link>
@@ -40,7 +40,7 @@ function College() {
       <header className="bg-gradient text-white py-5 position-relative overflow-hidden" style={{ background: 'linear-gradient(to right, #0d6efd, #6610f2)' }}>
         <div className="container py-5 position-relative">
           <Link 
-            to="/" 
+            to="/home" 
             className="d-inline-flex align-items-center text-white text-decoration-none mb-4"
           >
             <i className="bi bi-arrow-right me-2 text-dark"></i>
