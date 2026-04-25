@@ -42,7 +42,7 @@ const {user}=useAuth();
             </p>
 
             <div className="d-flex flex-column flex-sm-row gap-3 justify-content-center mb-5">
-              <Link to="/college/engineering" className="btn btn-light btn-lg fw-bold shadow-lg">
+              <Link to="/college/prep-engineering" className="btn btn-light btn-lg fw-bold shadow-lg">
                 <i className="bi bi-rocket-takeoff ms-2"></i>
                 ابدأ التعلم الآن
               </Link>

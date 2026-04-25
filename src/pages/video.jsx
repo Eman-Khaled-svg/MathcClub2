@@ -1,234 +1,217 @@
-import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { supabase } from '../services/supabaseClient';
-import { loadStripe } from '@stripe/stripe-js';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useState } from 'react';
+import videos from '../data/videos';
+import colleges from '../data/collages';
 
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
+// =======================
+// تجهيز البيانات
+// =======================
+const ALL_VIDEOS = {};
+videos.forEach(v => {
+  const college = colleges.find(c => c.id === v.collegeId);
+  const department = college?.departments.find(d => d.id === v.departmentId);
+
+  ALL_VIDEOS[v.id] = {
+    id: v.id,
+    college_id: v.collegeId,
+    college_name: college?.name || 'كلية',
+    department_id: v.departmentId,
+    department_name: department?.name || 'قسم',
+    department_color: department?.color || '#6c757d',
+    title: v.title,
+    duration: v.duration,
+    video_url: v.videoUrl,
+    pdf_url: v.pdfUrl,
+    instructor: v.instructor,
+    thumbnail: v.thumbnail,
+    views: v.views || 0,
+    description: v.description || ''
+  };
+});
 
 function Video() {
-  const { courseId } = useParams(); // لازم يكون في الـ URL: /video/:courseId
-  const [course, setCourse] = useState(null);
-  const [isEnrolled, setIsEnrolled] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [activeTab, setActiveTab] = useState('video');
+  const { videoId } = useParams();
   const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState('about');
 
-  useEffect(() => {
-    const fetchCourseAndEnrollment = async () => {
-      // حماية أولية لو مفيش courseId
-      if (!courseId || courseId === 'undefined') {
-        setError('معرف الكورس غير موجود في الرابط');
-        setLoading(false);
-        return;
-      }
+  const videoIdNum = parseInt(videoId, 10);
+  const video = ALL_VIDEOS[videoIdNum];
 
-      try {
-        setLoading(true);
-
-        // 1. جيب بيانات الكورس
-        const { data: courseData, error: courseError } = await supabase
-          .from('courses')
-          .select('*')
-          .eq('id', courseId)
-          .single();
-
-        if (courseError) throw courseError;
-        if (!courseData) throw new Error('الكورس غير موجود');
-
-        setCourse(courseData);
-
-        // 2. التحقق من الاشتراك (لو مسجل دخول)
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          const { data: enrollment } = await supabase
-            .from('user_courses')
-            .select('id')
-            .eq('user_id', user.id)
-            .eq('course_id', courseId)
-            .maybeSingle();
-
-          setIsEnrolled(!!enrollment || courseData.is_free);
-        } else {
-          setIsEnrolled(courseData.is_free); // لو مش مسجل دخول، بس لو مجاني يفتح
-        }
-      } catch (err) {
-        console.error('خطأ في جلب الكورس:', err);
-        setError(err.message || 'حدث خطأ أثناء تحميل الكورس');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchCourseAndEnrollment();
-  }, [courseId, navigate]);
-
-  const handleBuy = async () => {
-    try {
-      // لو مش مسجل دخول → يروح للـ login أولاً
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        navigate('/login');
-        return;
-      }
-
-      const stripe = await stripePromise;
-      const response = await fetch('/api/payment/create-checkout-session', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${await supabase.auth.getSession().then(s => s.data.session?.access_token)}`,
-        },
-        body: JSON.stringify({ courseId }),
-      });
-
-      if (!response.ok) {
-        const errData = await response.json();
-        throw new Error(errData.error || 'فشل في إنشاء جلسة الدفع');
-      }
-
-      const { id } = await response.json();
-      const { error } = await stripe.redirectToCheckout({ sessionId: id });
-
-      if (error) throw error;
-    } catch (err) {
-      console.error('خطأ في الدفع:', err);
-      setError('حدث خطأ أثناء الدفع، جربي لاحقًا');
-    }
-  };
-
-  if (loading) return <div className="text-center py-10">جاري تحميل الكورس...</div>;
-  if (error) return <div className="text-danger text-center py-10">{error}</div>;
-  if (!course) return <div className="text-center py-10">الكورس غير موجود</div>;
-
-  const discount = course.original_price ? Math.round((1 - course.price / course.original_price) * 100) : 0;
+  if (!video) {
+    return (
+      <div className="min-vh-100 d-flex align-items-center justify-content-center bg-light">
+        <div className="text-center">
+          <h3>الفيديو غير موجود 😢</h3>
+          <button className="btn btn-primary mt-3" onClick={() => navigate(-1)}>رجوع</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-vh-100 bg-light" style={{ fontFamily: 'Arial, sans-serif' }}>
-      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-
+    <div className="min-vh-100 bg-light">
       <div className="container py-4">
+
         {/* Breadcrumb */}
-        <nav aria-label="breadcrumb" className="mb-4">
-          <ol className="breadcrumb bg-transparent p-0 mb-0">
+        <nav className="mb-4">
+          <ol className="breadcrumb bg-transparent p-0">
             <li className="breadcrumb-item">
-              <a href="/" className="text-decoration-none text-primary">
-                <i className="fas fa-home ms-1"></i> الرئيسية
-              </a>
-            </li>
+              <Link to="/" className="text-decoration-none text-primary">الرئيسية</Link>
+            </li> 
+            /
             <li className="breadcrumb-item">
-              <a href={`/college/${course.college_id}`} className="text-decoration-none text-primary">
-                {course.college_name}
-              </a>
+              <Link to={`/college/${video.college_id}`} className="text-decoration-none text-primary">
+                {video.college_name}
+              </Link>
             </li>
-            <li className="breadcrumb-item active" aria-current="page">
-              {course.title}
-            </li>
+            <li className="breadcrumb-item active">{video.title}</li>
           </ol>
         </nav>
 
         <div className="row g-4">
-          {/* Main Content */}
+
+          {/* Main */}
           <div className="col-lg-8">
-            {/* Video Player */}
-            <div className="card shadow-sm border-0 mb-4">
+
+            {/* Video */}
+            <div className="card shadow-sm border-0 mb-4" style={{ borderRadius: 14 }}>
               <div className="ratio ratio-16x9 bg-dark">
-                <iframe
-                  src={course.video_url}
-                  title={course.title}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                  className="border-0"
-                ></iframe>
+                <iframe src={video.video_url} allowFullScreen title={video.title}></iframe>
               </div>
             </div>
 
-            {/* Course Info */}
-            <div className="card shadow-sm border-0 mb-4">
+            {/* Title */}
+            <div className="card shadow-sm border-0 mb-4" style={{ borderRadius: 14 }}>
               <div className="card-body p-4">
-                <h1 className="h3 fw-bold text-dark mb-3">{course.title}</h1>
-                <p className="text-muted">{course.description}</p>
+                <span className="badge mb-2" style={{ background: video.department_color }}>
+                  {video.department_name}
+                </span>
+                <h4 className="fw-bold">{video.title}</h4>
+                <div className="text-muted small">
+                  👨‍🏫 {video.instructor} • ⏱ {video.duration}
+                </div>
               </div>
             </div>
 
             {/* Tabs */}
-            <div className="card shadow-sm border-0">
-              <div className="card-header bg-white border-bottom">
-                <ul className="nav nav-tabs card-header-tabs" role="tablist">
-                  <li className="nav-item">
-                    <button 
-                      className={`nav-link ${activeTab === 'video' ? 'active' : ''}`}
-                      onClick={() => setActiveTab('video')}
+            <div className="card shadow-sm border-0" style={{ borderRadius: 14 }}>
+              <div className="card-header bg-white">
+                <div className="d-flex gap-2">
+
+                  {['about', 'playlist', 'pdf'].map(tab => (
+                    <button
+                      key={tab}
+                      onClick={() => setActiveTab(tab)}
+                      className="btn btn-sm fw-bold px-4"
+                      style={{
+                        background: activeTab === tab ? video.department_color : '#ececec',
+                        color: activeTab === tab ? '#fff' : '#555',
+                        borderRadius: 20
+                      }}
                     >
-                      <i className="fas fa-play-circle ms-1"></i>
-                      محتوى الدرس
+                      {tab === 'about'
+                        ? 'عن الدرس'
+                        : tab === 'playlist'
+                          ? 'دروس المادة'
+                          : 'PDF'}
                     </button>
-                  </li>
-                  {/* ... باقي التبويبات */}
-                </ul>
+                  ))}
+
+                </div>
               </div>
 
               <div className="card-body p-4">
-                {/* مثال على تبويب الفيديوهات */}
-                {activeTab === 'video' && (
-                  <div>
-                    <h5 className="fw-bold mb-4">قائمة الفيديوهات</h5>
-                    <div className="list-group">
-                      {course.materials?.videos?.map((vid, index) => (
-                        <div key={vid.id} className="list-group-item d-flex justify-content-between align-items-center">
-                          <div>
-                            <div className="fw-semibold">{vid.title}</div>
-                            <small className="text-muted"><i className="fas fa-clock me-1"></i>{vid.duration}</small>
-                          </div>
-                          {!isEnrolled && !course.is_free && (
-                            <span className="badge bg-secondary"><i className="fas fa-lock"></i></span>
-                          )}
-                        </div>
+
+                {/* About */}
+                {activeTab === 'about' && (
+                  <p className="text-muted">
+                    {video.description || 'لا يوجد وصف لهذا الدرس'}
+                  </p>
+                )}
+
+                {/* Playlist */}
+                {activeTab === 'playlist' && (
+                  <div className="list-group">
+                    {Object.values(ALL_VIDEOS)
+                      .filter(v => v.department_id === video.department_id)
+                      .map(v => (
+                        <Link
+                          key={v.id}
+                          to={`/video/${v.id}`}
+                          className="list-group-item d-flex justify-content-between"
+                          style={{
+                            borderRight: v.id === video.id ? `3px solid ${video.department_color}` : '',
+                            background: v.id === video.id ? '#f8f8ff' : ''
+                          }}
+                        >
+                          <span>{v.title}</span>
+                          <span className="text-muted small">{v.duration}</span>
+                        </Link>
                       ))}
-                    </div>
                   </div>
                 )}
-                {/* ... باقي التبويبات بنفس الطريقة */}
+
+                {/* PDF */}
+                {activeTab === 'pdf' && (
+  <div>
+
+    {video.pdf_url ? (
+      <div className="card border-0 shadow-sm" style={{ borderRadius: 14 }}>
+        
+        {/* Viewer */}
+        <div className="ratio" style={{ height: '70vh' }}>
+          <iframe
+            src={video.pdf_url}
+            title="PDF Viewer"
+            style={{
+              width: '100%',
+              height: '100%',
+              border: 'none',
+              borderRadius: 14
+            }}
+          />
+        </div>
+
+        {/* Actions */}
+        <div className="p-3 d-flex gap-2">
+          <a
+            href={video.pdf_url}
+            target="_blank"
+            rel="noreferrer"
+            className="btn btn-danger w-100"
+            
+          >
+            📥 تحميل PDF
+          </a>
+        </div>
+
+      </div>
+    ) : (
+      <div className="text-center py-5">
+        <i className="bi bi-file-earmark-x display-4 text-muted"></i>
+        <p className="text-muted mt-3">مفيش PDF للدرس ده 😢</p>
+      </div>
+    )}
+
+  </div>
+)}
+
               </div>
             </div>
+
           </div>
 
-          {/* Sidebar - Price Card */}
+          {/* Sidebar */}
           <div className="col-lg-4">
-            <div className="card shadow-sm border-0 mb-4 sticky-top" style={{ top: '20px' }}>
-              <div className="card-body p-4">
-                {course.is_free ? (
-                  <span className="badge bg-success fs-4 py-2 px-4">مجاني</span>
-                ) : (
-                  <div className="text-center mb-4">
-                    <span className="display-4 fw-bold text-primary">{course.price}</span>
-                    <span className="fs-5 text-muted"> جنيه</span>
-                    {course.original_price && (
-                      <div>
-                        <del>{course.original_price} جنيه</del>
-                        <span className="badge bg-danger ms-2">خصم {discount}%</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {isEnrolled ? (
-                  <div className="alert alert-success text-center mb-3">
-                    <i className="fas fa-check-circle me-2"></i>
-                    أنت مسجل في هذا الكورس
-                  </div>
-                ) : (
-                  <button
-                    className="btn btn-primary btn-lg w-100 mb-3"
-                    onClick={handleBuy}
-                  >
-                    <i className="fas fa-shopping-cart me-2"></i>
-                    {course.is_free ? 'سجل مجاناً' : 'اشترِ الآن'}
-                  </button>
-                )}
+            <div className="card shadow-sm border-0 text-center" style={{ borderRadius: 14 }}>
+              <div className="card-body">
+                <span className="badge bg-success mb-3"> شاهد</span>
+                <p>{video.instructor}</p>
+                <p className="text-muted">{video.college_name}</p>
               </div>
             </div>
           </div>
+
         </div>
       </div>
     </div>

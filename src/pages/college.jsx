@@ -40,7 +40,7 @@ function College() {
       <header className="bg-gradient text-white py-5 position-relative overflow-hidden" style={{ background: 'linear-gradient(to right, #0d6efd, #6610f2)' }}>
         <div className="container py-5 position-relative">
           <Link 
-            to="/home" 
+            to="/" 
             className="d-inline-flex align-items-center text-white text-decoration-none mb-4"
           >
             <i className="bi bi-arrow-right me-2 text-dark"></i>
@@ -164,16 +164,6 @@ function College() {
                         </span>
                       </div>
                       
-                      <div className="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
-                        <span className="text-muted small">
-                          <i className="bi bi-eye me-1"></i>
-                          {video.views} مشاهدة
-                        </span>
-                        <span className="text-primary fw-bold small">
-                          شاهد الآن
-                          <i className="bi bi-arrow-left me-1"></i>
-                        </span>
-                      </div>
                     </div>
                   </div>
                 </Link>

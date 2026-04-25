@@ -17,7 +17,7 @@ function AppRoutes() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/college/:collegeId" element={<College />} />
-            <Route path="/video/:courseId" element={<Video />} />
+            <Route path="/video/:videoId" element={<Video />} />
             <Route path="/login" element={<Login />} />
             <Route path='/register' element={<Register/>}/>  
             <Route path='/profile' element={<Profile/>}/>
